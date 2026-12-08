@@ -1,0 +1,2 @@
+sku,external_listing_id,warehouse_code,lead_time_days,safety_buffer_days,target_cover_days,min_order_qty,pack_size,map_price,map_currency
+SAMPLE-001,SAMPLE-LISTING,US-WH01,12,3,14,12,6,19.99,USD

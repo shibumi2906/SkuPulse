@@ -1,0 +1,2 @@
+external_listing_id,warehouse_code,business_date,currency,units_sold,orders,gross_revenue_ex_tax,discounts_ex_tax,refunds_ex_tax,cogs_net,marketplace_fees,fulfillment_cost,ad_spend,ad_revenue,returns_count,sessions,clicks,data_final,in_stock
+SAMPLE-LISTING,US-WH01,2026-12-05,USD,10,9,225,5,0,75,22,35,0,,0,120,,true,true

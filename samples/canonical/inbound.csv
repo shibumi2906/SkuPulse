@@ -1,0 +1,2 @@
+external_listing_id,warehouse_code,external_shipment_id,expected_date,remaining_qty,status,supplier_name
+SAMPLE-LISTING,US-WH01,SAMPLE-SHIP-1,2026-12-12,96,CONFIRMED,Sample Supply

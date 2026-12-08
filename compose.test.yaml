@@ -1,0 +1,25 @@
+services:
+  test-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: skupulse_test
+      POSTGRES_USER: skupulse_test
+      POSTGRES_HOST_AUTH_METHOD: trust
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U skupulse_test -d skupulse_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  integration:
+    image: skupulse-backend-test:stage1
+    build:
+      context: ./backend
+      target: test
+    environment:
+      TEST_DATABASE_URL: postgresql+asyncpg://skupulse_test@test-db/skupulse_test
+    volumes:
+      - ./samples/canonical:/samples/canonical:ro
+    depends_on:
+      test-db:
+        condition: service_healthy

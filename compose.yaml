@@ -1,0 +1,127 @@
+x-backend: &backend
+  image: skupulse-backend:stage1
+  build:
+    context: ./backend
+  init: true
+  environment: &backend-env
+    APP_MODE: ${APP_MODE:-demo}
+    DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://skupulse@db/skupulse}
+    APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+    APP_TIMEZONE: ${APP_TIMEZONE:-UTC}
+    BASE_CURRENCY: ${BASE_CURRENCY:-USD}
+    DEMO_SEED: ${DEMO_SEED:-42}
+    DEMO_AS_OF: ${DEMO_AS_OF:-2026-12-06T08:00:00Z}
+    SESSION_SECRET: ${SESSION_SECRET:-}
+    ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    STATE_DIR: /state
+    JIRA_MODE: ${JIRA_MODE:-dry_run}
+    JIRA_BASE_URL: ${JIRA_BASE_URL:-}
+    JIRA_EMAIL: ${JIRA_EMAIL:-}
+    JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
+    JIRA_PROJECT_KEY: ${JIRA_PROJECT_KEY:-}
+    JIRA_ISSUE_TYPE: ${JIRA_ISSUE_TYPE:-Task}
+    JIRA_WEBHOOK_SECRET: ${JIRA_WEBHOOK_SECRET:-}
+    JIRA_SYNC_INTERVAL_SECONDS: ${JIRA_SYNC_INTERVAL_SECONDS:-300}
+    JIRA_AUTO_CLOSE: ${JIRA_AUTO_CLOSE:-false}
+    JIRA_LIVE_WRITES: ${JIRA_LIVE_WRITES:-false}
+    JIRA_DONE_STATUS_ID: ${JIRA_DONE_STATUS_ID:-}
+    JIRA_DONE_TRANSITION_ID: ${JIRA_DONE_TRANSITION_ID:-}
+    JIRA_OPEN_STATUS_ID: ${JIRA_OPEN_STATUS_ID:-}
+    JIRA_PROGRESS_STATUS_ID: ${JIRA_PROGRESS_STATUS_ID:-}
+    JIRA_WARNING_PRIORITY_ID: ${JIRA_WARNING_PRIORITY_ID:-}
+    JIRA_CRITICAL_PRIORITY_ID: ${JIRA_CRITICAL_PRIORITY_ID:-}
+    LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+    LLM_MODEL: ${LLM_MODEL:-}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-20}
+    LLM_MAX_CALLS_PER_RUN: ${LLM_MAX_CALLS_PER_RUN:-20}
+    LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-1500}
+    SYNC_CRON: ${SYNC_CRON:-0 8 * * *}
+    DATA_STALE_HOURS: ${DATA_STALE_HOURS:-36}
+    JOB_TIMEOUT_SECONDS: ${JOB_TIMEOUT_SECONDS:-300}
+    MAX_IMPORT_BYTES: ${MAX_IMPORT_BYTES:-10485760}
+    MAX_IMPORT_ROWS: ${MAX_IMPORT_ROWS:-100000}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  networks: [data]
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: skupulse
+      POSTGRES_USER: skupulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      POSTGRES_HOST_AUTH_METHOD: ${POSTGRES_HOST_AUTH_METHOD:-trust}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U skupulse -d skupulse"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *backend
+    command: ["python", "-m", "app.bootstrap"]
+    environment:
+      <<: *backend-env
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:-}
+      PROVISION_DB_RUNTIME: ${PROVISION_DB_RUNTIME:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    command: ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--no-access-log", "--forwarded-allow-ips=*"]
+    networks: [data, edge]
+    volumes:
+      - session-state:/state
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=4)"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  worker:
+    <<: *backend
+    networks: [data, edge]
+    command: ["python", "-m", "app.jobs.worker"]
+    stop_grace_period: ${JOB_TIMEOUT_SECONDS:-300}s
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    image: skupulse-web:stage1
+    build:
+      context: ./frontend
+    ports:
+      - "127.0.0.1:${SKUPULSE_WEB_PORT:-8080}:8080"
+    networks: [edge]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/v1/health/ready"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+networks:
+  data:
+    internal: true
+  edge:
+
+volumes:
+  postgres-data:
+  session-state:

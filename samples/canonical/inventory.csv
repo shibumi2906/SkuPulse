@@ -1,0 +1,2 @@
+external_listing_id,warehouse_code,observed_at,available_qty,reserved_qty,inbound_qty_reported,own_price,currency,has_buy_box,comparable_offer_price
+SAMPLE-LISTING,US-WH01,2026-12-06T07:45:00Z,240,0,,,USD,true,20.50

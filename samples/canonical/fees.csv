@@ -1,0 +1,2 @@
+external_listing_id,warehouse_code,external_event_id,business_date,order_ref,type,actual_amount,expected_amount,currency,reason_code
+SAMPLE-LISTING,US-WH01,SAMPLE-FEE-1,2026-12-05,ORDER-REF-001,FEE,22,22,USD,FULFILLMENT

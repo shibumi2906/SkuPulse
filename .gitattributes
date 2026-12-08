@@ -1,0 +1,4 @@
+* text=auto eol=lf
+/SPEC.md -text
+*.png binary
+*.mp4 binary

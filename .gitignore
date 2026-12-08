@@ -1,0 +1,16 @@
+.env
+!.env.example
+.env.*
+!.env.example
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+.venv-cache*/
+*.py[cod]
+.coverage
+.sku-state/
+node_modules/
+dist/
+playwright-report/
+test-results/

@@ -1,0 +1,17 @@
+# Sales, Ads & Finance
+
+Refresh from Overview to evaluate the current workspace. Overview shows the last 7 or 30 closed local calendar dates per account. Account selection also filters inventory and active incidents. Currency defaults to the supported workspace setting, or USD when the setting is outside the reporting options. It can be switched to USD, EUR, ILS, CAD or GBP. A cross-account chart groups the same local calendar labels. The API reads the most recent completed result per listing and the rates captured with its run. An import appears after a successful refresh.
+
+Net revenue deducts discounts and refunds from gross revenue excluding tax. Contribution profit deducts net COGS, marketplace fees, fulfillment and advertising spend from net revenue. The calculation uses daily metrics and treats fee events as evidence. COGS already reflects returned inventory. ROAS uses attributed ad revenue divided by spend. ACoS uses spend divided by attributed ad revenue. TACoS uses spend divided by net revenue. Period ratios use sums of the underlying inputs. Conversion uses orders and sessions, and returns rate is the period ratio of return events to units sold.
+
+A missing required input produces an unavailable metric. A known zero stays zero. A non-positive denominator produces an unavailable ratio with `ZERO_DENOMINATOR`. Each returned metric includes the number of available and expected listing days. The chart leaves a gap where a value is unavailable. Consolidated money uses direct daily FX, with a maximum seven-calendar-day fallback. A missing pair excludes affected observations and makes consolidated coverage partial. The API reports the excluded currency and count, and retains original amounts in the run. Active incident exposure uses each incident's local evaluation date and is grouped by impact kind.
+
+## Rules and demo
+
+Edit workspace defaults or search for a listing to create a versioned override in Data & Settings. The latest finalized observation must be fresh. Each rule compares it with at least ten complete observations from the preceding fourteen local calendar days. Ads require a supported capability and like-currency baseline. Population deviation gates anomalies when it is positive. A zero baseline has no calculable relative percentage. For a rise from zero, the rule still checks the configured absolute change and applicable volume and deviation thresholds.
+
+ACoS, conversion and returns incidents require two distinct healthy finalized business dates for recovery. Reprocessing the same date does not add another healthy observation. Missing or stale observations preserve the incident until healthy evidence arrives. Advertising analysis can identify changes in the observed rates and suggest checking campaign mix or attribution timing. Those hypotheses require campaign-level evidence.
+
+Choose **Ad burn** in demo mode. The simulator changes only the advertising inputs for the latest closed date on ADS-001. The normal pipeline compares 47% to the 18% baseline and calculates 290 USD in daily excess spend. Repeating a refresh preserves the episode and its dry-run Jira issue. Reset restores the scenario inputs to their original values. The same recovery rule applies if an advertising incident is still active after reset. The demo uses mock AI and dry-run Jira.
+
+Run `make check-stage-7` to exercise the formulas, FX, data quality, rule versions, recovery, charts, simulator and earlier stages.
